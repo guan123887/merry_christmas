@@ -110,7 +110,7 @@ main,nav,footer,#gifts{transition:opacity 1.15s ease}
 <use href="#loop" transform="translate(200 0) scale(-1 1)"/>
 <rect fill="url(#silk)" x="84" y="58" width="32" height="32" rx="9"/>
 </svg></span></span>
-<span class="primary">✦　拆开圣诞礼物</span><em>轻触开启祝福与音乐</em></button></section>
+<span class="primary">✦　拆开圣诞礼物</span><em>轻点任意位置，开启祝福与音乐</em></button></section>
 <button id="skip" hidden>跳过动画</button>
 <nav>
 <button id="music" aria-label="背景音乐" aria-pressed="false" title="播放音乐"><svg viewBox="0 0 24 24"><path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/><path class="slash" d="M2 2l20 20"/></svg></button>
@@ -128,7 +128,7 @@ main,nav,footer,#gifts{transition:opacity 1.15s ease}
 const $=s=>document.querySelector(s), tip=$('#tip'), song=$('#bgm'), music=$('#music');
 let timer;
 function note(msg){tip.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>tip.textContent='',4000)}
-// Start music from the unwrap gesture.
+// Use one click event for mouse, touch and keyboard button activation.
 song.volume=.35;
 const audioStatus=$('#audioStatus');
 let manualPause=false,playing=false,attempt=0,broken=false;
@@ -145,7 +145,7 @@ function fail(){
  status(false,why+' · 点 ♫ 重试');
 }
 song.onplaying=()=>{broken=false;status(true,'')};
-song.onpause=()=>{if(song.paused&&!broken)status(false,manualPause?'音乐已暂停 · 点 ♫ 继续':'点 ♫ 继续播放')};
+song.onpause=()=>{if(song.paused&&!broken)status(false,manualPause?'音乐已暂停 · 轻点任意位置继续':'轻点任意位置继续播放')};
 song.onerror=fail;
 song.onwaiting=()=>{if(!song.paused&&!broken)status(false,'音乐缓冲中…')};
 function play(user=false){
@@ -161,9 +161,17 @@ function play(user=false){
   status(false,user?'浏览器未允许播放 · 点 ♫ 重试':'♫ 轻点页面，开启音乐');
  });
 }
+// Capture before other controls open a dialog or request fullscreen.
+// Leave the music button and its SVG children to the toggle handler.
+document.addEventListener('click', event=>{
+ if(!event.isTrusted || event.composedPath().includes(music))return;
+ if(!song.paused || broken || song.error)return;
+ manualPause=false;
+ play(true);
+},true);
 music.onclick=()=>{
- if(!broken&&!song.error&&(playing||!song.paused)){
-  manualPause=true;attempt++;song.autoplay=false;song.pause();status(false,'音乐已暂停 · 点 ♫ 继续');
+ if(!broken&&!song.error&&!song.paused){
+  manualPause=true;attempt++;song.autoplay=false;song.pause();status(false,'音乐已暂停 · 轻点任意位置继续');
  }else{manualPause=false;play(true)}
 };
 for(const part of document.querySelectorAll('.part')){
@@ -184,7 +192,6 @@ skip.onclick=finish;
 $('#unwrap').onclick=()=>{
  if(opened)return;
  opened=true;
- play(true);
  startTime=performance.now();scene=0;
  intro.classList.add('leaving');intro.inert=true;
  if(reduce)finish();
