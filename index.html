@@ -54,6 +54,8 @@ footer{bottom:2%;font-size:9px}footer span:last-child{font-size:10px}
 }
 @media(max-height:520px){header,nav{top:1%}small,footer{display:none}main{top:52%}p{margin:.5em 0 1em}main .primary{padding:8px 18px;min-height:36px;font-size:13px}}
 @media(max-height:520px) and (max-aspect-ratio:1/1){main{top:11%}p{display:none}}
+#audioStatus{position:absolute;top:calc(100% + 9px);font:13px/1.5 system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1px 5px #000;color:#fff0c8;width:100%}
+@media(max-height:520px){#audioStatus{font-size:11px;top:100%}}
 </style>
 <canvas aria-label="拖动旋转三维圣诞树"></canvas>
 <header><span>✦</span>ZKYH</header>
@@ -62,11 +64,11 @@ footer{bottom:2%;font-size:9px}footer span:last-child{font-size:10px}
 <button id="snow" aria-label="切换飘雪" title="切换飘雪" aria-pressed="true"><svg viewBox="0 0 24 24"><path id="arm" d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3"/><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(120 12 12)"/></svg></button>
 <button id="full" aria-label="切换全屏" title="切换全屏"><svg viewBox="0 0 20 20"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg></button>
 </nav>
-<main><small>December 25</small><h1>Merry <br>Christmas</h1><p>愿你的冬夜，星光常伴</p><button class="primary" id="open">✦　开启圣诞祝福</button></main>
+<main><small>December 25</small><h1>Merry <br>Christmas</h1><p>愿你的冬夜，星光常伴</p><button class="primary" id="open">✦　开启圣诞祝福</button><span id="audioStatus" role="status">正在加载音乐…</span></main>
 <div id="gifts"><button class="gift" aria-label="第一份礼物"></button><button class="gift" aria-label="第二份礼物"></button><button class="gift" aria-label="第三份礼物"></button></div>
 <footer><span>Winter Wishes</span><span>拖动旋转 · 轻触拆礼</span></footer>
 <dialog><form><button type="button" id="close" aria-label="关闭">×</button>✦<h2></h2><input placeholder="写下你的圣诞愿望…" required maxlength="80" aria-label="愿望"><button class="primary" id="send">点亮星星</button></form></dialog>
-<audio id="bgm" src="./christmas.mp3" preload="auto" loop></audio>
+<audio id="bgm" src="./christmas.mp3" preload="auto" autoplay loop></audio>
 <div id="tip" role="status"></div>
 <script>
 'use strict';
@@ -75,34 +77,52 @@ let timer;
 function note(msg){tip.textContent=msg;clearTimeout(timer);timer=setTimeout(()=>tip.textContent='',4000)}
 // Play immediately if allowed. Retry synchronously inside a real user gesture.
 song.volume=.35;
+const audioStatus=$('#audioStatus');
 let manualPause=false,playing=false,attempt=0,broken=false;
-function status(on){
- playing=on;music.setAttribute('aria-pressed',String(on));
+function status(on,msg){
+ playing=on;
+ music.setAttribute('aria-pressed',String(on));
  music.title=broken?'音乐加载失败，点击重试':on?'暂停音乐':'播放音乐';
+ audioStatus.textContent=msg;
 }
-function fail(){broken=true;status(false);note('音乐加载失败，请检查同目录的 christmas.mp3')}
-song.onplaying=()=>{broken=false;status(true)};
-song.onpause=()=>status(false);
+function fail(){
+ broken=true;
+ const code=song.error?.code;
+ const why=code===3?'音频解码失败':code===2?'网络错误':'请检查 christmas.mp3 的路径或格式';
+ status(false,why+' · 点 ♫ 重试');
+}
+song.onplaying=()=>{broken=false;status(true,'')};
+song.onpause=()=>{if(song.paused&&!broken)status(false,manualPause?'音乐已暂停 · 点 ♫ 继续':'点 ♫ 继续播放')};
 song.onerror=fail;
+song.onwaiting=()=>{if(!song.paused&&!broken)status(false,'音乐缓冲中…')};
 function play(user=false){
  const n=++attempt;
- if(user && (broken||song.error)){broken=false;song.load()}
+ if(user&&(broken||song.error)){
+  broken=false;
+  status(false,'正在重新加载音乐…');
+  song.load();
+ }
  song.play().catch(e=>{
-  if(n!==attempt||e.name==='AbortError')return;
-  if(e.name==='NotAllowedError'){status(false);if(user)note('请允许此站点播放声音，再点音符')}
-  else fail();
+  if(n!==attempt||e.name==='AbortError'||playing)return;
+  if(song.error||broken||e.name!=='NotAllowedError'){fail();return}
+  status(false,user?'浏览器未允许播放 · 点 ♫ 重试':'♫ 轻点页面，开启音乐');
  });
 }
 music.onclick=()=>{
- if(playing||!song.paused){manualPause=true;attempt++;song.pause();status(false)}
- else {manualPause=false;play(true)}
+ if(!broken&&!song.error&&(playing||!song.paused)){
+  manualPause=true;attempt++;song.autoplay=false;song.pause();status(false,'音乐已暂停 · 点 ♫ 继续');
+ }else{manualPause=false;play(true)}
 };
+// Keep play() on the gesture stack, before animation, timers or network requests.
 function unlock(e){
- if(!song.paused||!e.isTrusted||music.contains(e.target)||manualPause||playing||broken||song.error)return;
- play(true)
+ if(!e.isTrusted||music.contains(e.target)||manualPause||playing||!song.paused||broken||song.error)return;
+ if(e.type==='pointerdown'&&(e.pointerType!=='mouse'||e.button!==0))return;
+ if(e.type==='keydown'&&(e.repeat||e.ctrlKey||e.altKey||e.metaKey||!['Enter',' '].includes(e.key)))return;
+ play(true);
 }
-document.addEventListener('click',unlock,true);
-document.addEventListener('pointerup',e=>{if(e.target===canvas)unlock(e)});
+for(const type of ['pointerdown','pointerup','touchend','click','keydown']){
+ document.addEventListener(type,unlock,{capture:true,passive:true});
+}
 play();
 const canvas=$('canvas'),ctx=canvas.getContext('2d'),gifts=$('#gifts'),dialog=$('dialog'),input=$('input');
 const {sin,cos,PI,min,max,pow,random}=Math, tau=2*PI,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
