@@ -16,10 +16,65 @@ h1{font:normal min(10vw,18vh)/.88 Vibes,cursive;margin:0 0 .23em}p{letter-spacin
 .gift:hover{translate:0 -6px}
 dialog{background:#041a33f5;border:1px solid #f6cf93;color:inherit;text-align:center;padding:34px;border-radius:20px;width:min(390px,90vw)}dialog::backdrop{background:#00102788;backdrop-filter:blur(5px)}h2{font-weight:400;line-height:1.6;font-size:22px}dialog input{width:100%;background:#ffffff0b;color:white;border:1px solid #ffffff55;font-size:16px;border-radius:8px;padding:12px;margin:0 0 22px;user-select:text}dialog button{font-size:16px}#close{position:absolute;right:10px;top:8px;padding:5px;border:none;background:none;color:white}
 @media(max-aspect-ratio: 1/1){main{left:50%;top:12%;align-items:center;transform:translateX(-50%);width:100%}h1{font-size:min(13vw,7.3dvh);margin:0;line-height:1.1}br{display:none}p{font-size:min(3.6vw,1.9dvh);margin:.55em 0 1em}main button{font-size:14px;padding:.52em 1.6em}nav button{width:34px;height:34px;font-size:18px}nav,header{top:2.5%}}
+#music[aria-pressed=true]{background:#ffdfaa;color:#071834;box-shadow:0 0 18px #ffc75366}
+#musicHint{position:fixed;bottom:4%;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:20px;background:#041a33ee;text-align:center;width:max-content;max-width:90vw;pointer-events:none}
+#musicHint:empty{display:none}
 </style>
 <canvas aria-label="拖动旋转圣诞树"></canvas>
-<header><b>✦</b> ZKYH </header><nav><button id="snow" aria-label="切换飘雪" aria-pressed="true">❄</button><button id="full" aria-label="切换全屏"><svg viewBox="0 0 20 20"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg></button></nav>
+<header><b>✦</b> ZKYH </header><nav><button id="music" aria-label="背景音乐" aria-pressed="false" title="播放 We Wish You a Merry Christmas">♫</button><button id="snow" aria-label="切换飘雪" aria-pressed="true">❄</button><button id="full" aria-label="切换全屏"><svg viewBox="0 0 20 20"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg></button></nav>
 <main><h1>Merry <br>Christmas</h1><p>愿你的冬夜，星光常伴</p><button id="wish">✦　许个愿</button></main>
 <div id="boxes"><button class="gift" aria-label="拆开第一份礼物"></button><button class="gift" aria-label="拆开第二份礼物"></button><button class="gift" aria-label="拆开第三份礼物"></button></div>
 <dialog><form><button type="button" id="close" aria-label="关闭">×</button><span>✦</span><h2></h2><input placeholder="写下你的圣诞愿望…" maxlength="80" required aria-label="愿望"><button id="send">点亮星星</button></form></dialog>
+<audio id="bgm" src="christmas.mp3" preload="metadata" loop></audio>
+<div id="musicHint" role="status"></div>
+<script>
+(() => {
+  const song = document.getElementById('bgm');
+  const button = document.getElementById('music');
+  const hint = document.getElementById('musicHint');
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = 'audio/*';
+  song.volume = 0.35;
+  let localURL, timer;
+  function notify(message) {
+    hint.textContent = message;
+    clearTimeout(timer);
+    timer = setTimeout(() => hint.textContent = '', 4500);
+  }
+  function update() {
+    const active = !song.paused && !song.error;
+    button.setAttribute('aria-pressed', String(active));
+    button.title = song.error ? '选择本地音乐' : active ? '暂停背景音乐' : '播放背景音乐';
+  }
+  for (const event of ['playing','pause','error']) song.addEventListener(event, update);
+  update();
+  async function start() {
+    try {
+      await song.play();
+      hint.textContent = '';
+    } catch (e) {
+      if (e.name !== 'AbortError') notify(song.error ? '音频无法加载，点右上角 ♫ 选择本地音乐' : '点右上角 ♫ 播放音乐');
+      update();
+    }
+  }
+  document.addEventListener('click', event => {
+    if (!button.contains(event.target) && !song.error) start();
+  }, {once:true, capture:true});
+  button.addEventListener('click', () => {
+    if (song.error) picker.click();
+    else if (song.paused) start();
+    else song.pause();
+  });
+  picker.addEventListener('change', () => {
+    const file = picker.files[0];
+    if (!file) return;
+    if (localURL) URL.revokeObjectURL(localURL);
+    localURL = URL.createObjectURL(file);
+    song.src = localURL;
+    picker.value = '';
+    start();
+  });
+})();
+</script>
 <script src="three.js"></script><script src="tree.js"></script></html>
