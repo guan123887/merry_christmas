@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ZKYH · 冬夜许愿树</title>
+<style>
+@font-face{font-family:Vibes;src:url(script.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#02132a url(night.png) center/cover;color:#ffedc9;height:100dvh;overflow:hidden;font-family:Georgia,"Songti SC",serif;user-select:none}
+canvas{position:absolute;inset:0;background:linear-gradient(90deg,#00112e66,transparent 70%);touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,main,#boxes{position:absolute;display:flex;align-items:center}header{left:4%;top:4%;font-size:clamp(17px,2vw,32px);letter-spacing:.32em}header b{font-size:1.55em;color:#ffda8b;font-weight:400}nav{right:4%;top:4%;gap:12px}
+button{color:inherit;background:#00142969;border:1px solid #ffd68f;border-radius:50px;cursor:pointer;font:inherit;transition:.3s}button:hover,button:focus-visible{background:#ffdfaa;color:#071834;box-shadow:0 0 25px #ffc75366}
+nav button{width:44px;height:44px;display:grid;place-items:center;font-size:23px}svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.5}
+main{top:48%;left:5%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;text-shadow:0 2px 12px #00102b}
+h1{font:normal min(10vw,18vh)/.88 Vibes,cursive;margin:0 0 .23em}p{letter-spacing:.32em;margin:1em 0 1.8em;font-size:min(1.65vw,3vh)}main button,dialog button{padding:.68em 2em;font-size:clamp(16px,1.5vw,25px);letter-spacing:.2em}
+#boxes{transform:translate(-50%,-100%);align-items:end;gap:.32em}
+.gift{position:relative;width:1.38em;height:1.12em;border:0;border-radius:3px;background:linear-gradient(110deg,#f65c53,#a40e22 47%,#540a19 48%,#8d1022);box-shadow:0 5px 8px #00132fa6,inset 0 2px #ffca88;transform:rotate(-5deg)}
+.gift:nth-child(2){font-size:1.38em;transform:rotate(3deg)}.gift:last-child{font-size:.84em}
+.gift:before{content:"";position:absolute;left:40%;top:0;width:19%;height:100%;background:linear-gradient(90deg,#b87932,#ffedac,#dc8a39)}
+.gift:after{content:"🎀";position:absolute;left:0;right:0;top:-.82em;font-size:.81em;filter:hue-rotate(70deg) saturate(.8) brightness(1.5)}
+.gift:hover{translate:0 -6px}
+dialog{background:#041a33f5;border:1px solid #f6cf93;color:inherit;text-align:center;padding:34px;border-radius:20px;width:min(390px,90vw)}dialog::backdrop{background:#00102788;backdrop-filter:blur(5px)}h2{font-weight:400;line-height:1.6;font-size:22px}dialog input{width:100%;background:#ffffff0b;color:white;border:1px solid #ffffff55;font-size:16px;border-radius:8px;padding:12px;margin:0 0 22px;user-select:text}dialog button{font-size:16px}#close{position:absolute;right:10px;top:8px;padding:5px;border:none;background:none;color:white}
+@media(max-aspect-ratio: 1/1){main{left:50%;top:12%;align-items:center;transform:translateX(-50%);width:100%}h1{font-size:min(13vw,7.3dvh);margin:0;line-height:1.1}br{display:none}p{font-size:min(3.6vw,1.9dvh);margin:.55em 0 1em}main button{font-size:14px;padding:.52em 1.6em}nav button{width:34px;height:34px;font-size:18px}nav,header{top:2.5%}}
+</style>
+<canvas aria-label="拖动旋转圣诞树"></canvas>
+<header><b>✦</b> ZKYH </header><nav><button id="snow" aria-label="切换飘雪" aria-pressed="true">❄</button><button id="full" aria-label="切换全屏"><svg viewBox="0 0 20 20"><path d="M2 7V2H7 M13 2H18V7 M18 13V18H13 M7 18H2V13"/></svg></button></nav>
+<main><h1>Merry <br>Christmas</h1><p>愿你的冬夜，星光常伴</p><button id="wish">✦　许个愿</button></main>
+<div id="boxes"><button class="gift" aria-label="拆开第一份礼物"></button><button class="gift" aria-label="拆开第二份礼物"></button><button class="gift" aria-label="拆开第三份礼物"></button></div>
+<dialog><form><button type="button" id="close" aria-label="关闭">×</button><span>✦</span><h2></h2><input placeholder="写下你的圣诞愿望…" maxlength="80" required aria-label="愿望"><button id="send">点亮星星</button></form></dialog>
+<script src="three.js"></script><script src="tree.js"></script></html>
